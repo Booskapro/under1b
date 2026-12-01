@@ -30,7 +30,7 @@
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
       ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", follow: "Kala soco X-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", follow: "Kala soco X-ka", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -47,7 +47,7 @@
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
       ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago" },
-      now: "Now", noChart: "Chart unavailable right now.", follow: "Follow on X", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
+      now: "Now", noChart: "Chart unavailable right now.", follow: "Follow on X", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -241,7 +241,7 @@
     id: c.id, symbol: String(c.symbol || "").toUpperCase(), name: c.name, image: c.image, rank: c.market_cap_rank,
     price: c.current_price, change24h: c.price_change_percentage_24h, change7d: c.price_change_percentage_7d_in_currency,
     marketCap: c.market_cap, volume: c.total_volume, circulating: c.circulating_supply, total: c.total_supply,
-    max: c.max_supply, spark: thinArr(c.sparkline_in_7d && c.sparkline_in_7d.price), src: "cg",
+    max: c.max_supply, fdv: c.fully_diluted_valuation, spark: thinArr(c.sparkline_in_7d && c.sparkline_in_7d.price), src: "cg",
   });
   const normPap = (x) => {
     const q = (x.quotes && x.quotes.USD) || {};
@@ -410,6 +410,7 @@
     document.body.style.overflow = "hidden";
     $("#mClose").focus();
     $("#mX").hidden = true;
+    renderInfo(c);
     loadX(S.modal);
     loadChart();
   }
@@ -477,13 +478,32 @@
   function resetStats(m) {
     const c = m.coin;
     $("#mStats").innerHTML = [
-      ["Market Cap", fmtBig(c.marketCap)],
-      [t("vol"), fmtBig(c.volume)],
-      [t("circ"), `${fmtNum(c.circulating)} ${esc(c.symbol)}`],
-      ["Max Supply", c.max ? `${fmtNum(c.max)}${pctOf(c) != null ? ` (${pctOf(c).toFixed(1)}%)` : ""}` : `∞ ${esc(t("noLimit"))}`],
+      ["24h %", `<span class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change24h)}</span>`],
       ["7D %", `<span class="${(c.change7d || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change7d)}</span>`],
     ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
   }
+
+  // Liiska xogta ee dhinaca (sida CoinMarketCap): market cap, FDV, supply…
+  function renderInfo(c) {
+    const pos = (n) => (n != null && n > 0 ? n : null);
+    const mc = pos(c.marketCap), vol = pos(c.volume);
+    const supplyFdv = c.max || c.total;
+    const fdv = pos(c.fdv) || (c.price && supplyFdv ? c.price * supplyFdv : null);
+    const pct = pctOf(c);
+    const sym = esc(c.symbol);
+    const rows = [
+      ["Market Cap", fmtBig(mc)],
+      [t("vol"), fmtBig(vol)],
+      [t("volMc"), mc && vol ? (vol / mc * 100).toFixed(2) + "%" : "—"],
+      ["FDV", fmtBig(fdv)],
+      [t("circ"), c.circulating ? `${fmtFull(c.circulating)} ${sym}` : "—"],
+      [t("totalS"), c.total ? `${fmtFull(c.total)} ${sym}` : "—"],
+      ["Max Supply", c.max ? `${fmtFull(c.max)} ${sym}` : `<span class="inf">∞ ${esc(t("noLimit"))}</span>`],
+    ];
+    $("#mInfo").innerHTML = rows.map(([k, v]) => `<div class="info-row"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("") +
+      (pct != null ? `<div class="info-bar"><div class="row"><span>${t("circShort")}</span><span>${pct.toFixed(1)}%</span></div><div class="bar"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></div></div>` : "");
+  }
+  const fmtFull = (n) => n == null ? "—" : Math.round(n).toLocaleString("en-US");
 
   async function loadChart() {
     const m = S.modal;
@@ -536,13 +556,10 @@
     const change = ((last - first) / first) * 100;
     const c = m.coin;
     $("#mStats").innerHTML = [
-      ["Market Cap", fmtBig(c.marketCap)],
-      [t("vol"), fmtBig(c.volume)],
       [`${t("hi")} (${$(`#ranges button[data-days="${m.days}"]`).textContent})`, fmt(hi)],
       [`${t("lo")} (${$(`#ranges button[data-days="${m.days}"]`).textContent})`, fmt(lo)],
-      [t("circ"), `${fmtNum(c.circulating)} ${esc(c.symbol)}`],
-      ["Max Supply", c.max ? `${fmtNum(c.max)}${pctOf(c) != null ? ` (${pctOf(c).toFixed(1)}%)` : ""}` : `∞ ${esc(t("noLimit"))}`],
       [`${$(`#ranges button[data-days="${m.days}"]`).textContent} %`, `<span class="${change >= 0 ? "up" : "down"}">${fmtPct(change)}</span>`],
+      ["24h %", `<span class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change24h)}</span>`],
     ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
 
     // Hover: muuji qiimaha meesha mouse-ku joogo

@@ -145,7 +145,7 @@ table.coins { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* Daaqadda coin-ka: chart bidix, X midig (gees) */
 .m-body { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .m-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.m-side { flex: 1 1 240px; position: sticky; top: 0; }
+.m-side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px; }
 .side-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--border); }
 .xbig { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--text); color: var(--bg); min-height: 56px; }
 .xbig:hover { opacity: .9; }
@@ -154,3 +154,12 @@ table.coins { width: 100%; border-collapse: collapse; font-size: 14px; }
 .xtext b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xtext small { font-size: 12px; opacity: .7; }
 .webbtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Liiska xogta dhinaca (sida CoinMarketCap) */
+.info-list { margin: 0; display: flex; flex-direction: column; }
+.info-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.info-row:last-child { border-bottom: 0; }
+.info-row dt { color: var(--muted); }
+.info-row dd { margin: 0; font-weight: 700; text-align: right; }
+.info-bar { padding-top: 6px; font-size: 12px; color: var(--muted); }
+.info-bar .row { display: flex; justify-content: space-between; }
