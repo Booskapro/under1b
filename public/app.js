@@ -30,7 +30,7 @@
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
       ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor", max: "Bilowgii" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", allShort: "Dhammaan", gainers: "Kor u kacay", losers: "Hoos u dhacay", topG: "Kuwa ugu kacay 24h", topL: "Kuwa ugu dhacay 24h", summary: "Kooban suuqa (< 1B)", sCount: "Tirada coin-nada", sMc: "Market Cap guud", sVol: "Mugga 24h guud", sAvg: "Celceliska 24h", sUpDown: "Kor / Hoos", sTopVol: "Mugga ugu badan", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", more: "Muuji wax badan", over1b: "Max Supply-giisu waa 1B ama ka badan, sidaas darteed lama soo bandhigo.", searching: "CoinGecko ayaa laga raadinayaa…", noneSearch: "Coin lama helin.", allShort: "Dhammaan", gainers: "Kor u kacay", losers: "Hoos u dhacay", topG: "Kuwa ugu kacay 24h", topL: "Kuwa ugu dhacay 24h", summary: "Kooban suuqa (< 1B)", sCount: "Tirada coin-nada", sMc: "Market Cap guud", sVol: "Mugga 24h guud", sAvg: "Celceliska 24h", sUpDown: "Kor / Hoos", sTopVol: "Mugga ugu badan", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -47,7 +47,7 @@
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
       ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago", max: "Start" },
-      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", allShort: "All", gainers: "Gainers", losers: "Losers", topG: "Top Gainers 24h", topL: "Top Losers 24h", summary: "Market summary (< 1B)", sCount: "Coins", sMc: "Total market cap", sVol: "Total volume 24h", sAvg: "Average 24h", sUpDown: "Up / Down", sTopVol: "Top volume", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
+      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", more: "Show more", over1b: "Max Supply is 1B or more, so it is not listed.", searching: "Searching CoinGecko…", noneSearch: "No coin found.", allShort: "All", gainers: "Gainers", losers: "Losers", topG: "Top Gainers 24h", topL: "Top Losers 24h", summary: "Market summary (< 1B)", sCount: "Coins", sMc: "Total market cap", sVol: "Total volume 24h", sAvg: "Average 24h", sUpDown: "Up / Down", sTopVol: "Top volume", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -61,6 +61,9 @@
     lang: store.get("u1b-lang", "so"),
     theme: store.get("u1b-theme", "dark"),
     cat: "all",
+    limit: 150,
+    extra: null,
+    mover: "up",
     data: null,
     newIds: new Set(),
     sort: { key: "marketCap", dir: -1 },
@@ -225,8 +228,14 @@
     if (d.error && !d.limited?.length) { status.hidden = false; status.textContent = d.error === "nokv" ? t("noKv") : t("error"); }
     else status.hidden = true;
 
-    const limited = sorted((d.limited || []).filter(match));
-    const unlimited = sorted((d.unlimited || []).filter(match));
+    const ex = S.extra && S.q && S.extra.q === S.q ? S.extra : null;
+    const haveIds = new Set([...(d.limited || []), ...(d.unlimited || [])].map((c) => c.id));
+    const limitedAll = sorted([...(d.limited || []), ...(ex ? ex.limited.filter((c) => !haveIds.has(c.id)) : [])].filter(match));
+    const unlimited = sorted([...(d.unlimited || []), ...(ex ? ex.unlimited.filter((c) => !haveIds.has(c.id)) : [])].filter(match));
+    const limited = limitedAll.slice(0, S.limit);
+    const more = $("#more");
+    more.hidden = limitedAll.length <= S.limit;
+    more.textContent = `${t("more")} (${limitedAll.length - S.limit})`;
 
     $("#rows").innerHTML = limited.map((c, i) => {
       const p = pctOf(c);
@@ -244,7 +253,13 @@
 
     const empty = $("#empty");
     empty.hidden = limited.length > 0 || !d.limited;
-    empty.textContent = S.cat === "new" ? t("noneNew") : t("none");
+    if (S.q && ex && ex.rejected && ex.rejected.length && !limited.length && !unlimited.length) {
+      empty.textContent = `${ex.rejected.slice(0, 3).map((c) => `${c.name} (${c.symbol}): Max ${fmtNum(c.max || c.total)}`).join(" · ")} → ${t("over1b")}`;
+    } else if (S.q && !ex) {
+      empty.textContent = t("searching");
+    } else {
+      empty.textContent = S.cat === "new" ? t("noneNew") : S.q ? t("noneSearch") : t("none");
+    }
 
     $("#infSection").hidden = unlimited.length === 0;
     $("#infRows").innerHTML = unlimited.map((c) => `<tr>
@@ -370,6 +385,56 @@
     set(k, d) { try { sessionStorage.setItem("u1b:" + k, JSON.stringify({ at: Date.now(), d })); } catch {} },
   };
 
+  // ---------- "Dhammaan": liis ballaaran (~3,000 coin) oo tartiib loo soo rarayo ----------
+  let deep = null, deepBusy = false;
+  try { const v = JSON.parse(localStorage.getItem("u1b:deep")); if (v && Date.now() - v.at < 30 * 60e3) deep = v; } catch {}
+  async function deepLoad() {
+    if (deepBusy || (deep && Date.now() - deep.at < 15 * 60e3 && deep.done)) return;
+    deepBusy = true;
+    const list = [];
+    for (let pg = 3; pg <= 12; pg++) {
+      await new Promise((ok) => setTimeout(ok, 2200)); // tartiib, si aan xadka API loo gaarin
+      try {
+        const r = await fetch(`${CGB}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}&sparkline=false&price_change_percentage=24h,7d`);
+        if (!r.ok) break;
+        const j = await r.json();
+        if (!Array.isArray(j) || !j.length) break;
+        list.push(...j.map(normCG));
+        deep = { at: Date.now(), list: list.slice(), done: pg === 12 };
+        if (S.cat === "all" && S.data && !S.data.error) { S.data = mergeDeep(S.data); renderRows(); renderSummary(); }
+      } catch { break; }
+    }
+    try { localStorage.setItem("u1b:deep", JSON.stringify(deep)); } catch {}
+    deepBusy = false;
+  }
+  function mergeDeep(d) {
+    if (!deep || !deep.list) return d;
+    const have = new Set([...(d.limited || []), ...(d.unlimited || [])].map((c) => c.id));
+    const ex = classify(deep.list.filter((c) => !have.has(c.id)));
+    return { ...d, limited: [...d.limited, ...ex.limited], unlimited: [...d.unlimited, ...ex.unlimited] };
+  }
+
+  // ---------- Raadin: haddii coin-ku liiska ku jirin → CoinGecko oo dhan ka raadi ----------
+  let searchTimer = null;
+  async function searchRemote(q) {
+    try {
+      const r = await fetch(`${CGB}/search?query=${encodeURIComponent(q)}`);
+      if (!r.ok) throw new Error("search " + r.status);
+      const ids = ((await r.json()).coins || []).slice(0, 25).map((c) => c.id);
+      if (!ids.length) { S.extra = { q, limited: [], unlimited: [], rejected: [] }; return renderRows(); }
+      const m = await fetch(`${CGB}/coins/markets?vs_currency=usd&ids=${ids.map(encodeURIComponent).join(",")}&sparkline=true&price_change_percentage=24h,7d`);
+      if (!m.ok) throw new Error("markets " + m.status);
+      const all = (await m.json()).map(normCG);
+      const cl = classify(all);
+      const ok = new Set([...cl.limited, ...cl.unlimited].map((c) => c.id));
+      S.extra = { q, ...cl, rejected: all.filter((c) => !ok.has(c.id)) };
+      if (S.q === q) renderRows();
+    } catch {
+      S.extra = { q, limited: [], unlimited: [], rejected: [] };
+      if (S.q === q) renderRows();
+    }
+  }
+
   async function fetchCategory(cat) {
     const hit = memo.get(cat);
     if (hit) return hit;
@@ -398,6 +463,7 @@
         S.newIds = new Set(d.ids || []);
       } else {
         d = await fetchCategory(cat);
+        if (cat === "all") { d = mergeDeep(d); deepLoad(); }
       }
       if (cat === S.cat) { S.data = d; render(); }
     } catch (e) {
@@ -679,7 +745,7 @@
   function route() {
     const h = location.hash.replace(/^#\//, "");
     const next = h === "new" || CATS.some((c) => c[0] === h) ? h : "all";
-    if (next !== S.cat || !S.data) { S.cat = next; S.q = ""; $("#search").value = ""; closeModal(); load(true); }
+    if (next !== S.cat || !S.data) { S.cat = next; S.q = ""; S.limit = 150; $("#search").value = ""; closeModal(); load(true); }
   }
 
   document.addEventListener("click", (e) => {
@@ -710,7 +776,17 @@
   $("#mClose").addEventListener("click", closeModal);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.modal) closeModal(); });
   $("#themeBtn").addEventListener("click", () => { S.theme = S.theme === "dark" ? "light" : "dark"; store.set("u1b-theme", S.theme); applyTheme(); });
-  $("#search").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); renderRows(); });
+  $("#search").addEventListener("input", (e) => {
+    S.q = e.target.value.trim().toLowerCase(); S.limit = 150; renderRows();
+    clearTimeout(searchTimer);
+    if (S.q.length >= 2) {
+      const d = S.data || {};
+      const local = [...(d.limited || []), ...(d.unlimited || [])].filter(match).length;
+      if (local < 3) { const q = S.q; searchTimer = setTimeout(() => searchRemote(q), 450); }
+    }
+    if (S.q && S.cat !== "all" && S.cat !== "new") {/* raadintu waxay ka shaqeysaa qaybta hadda furan */}
+  });
+  $("#more").addEventListener("click", () => { S.limit += 150; renderRows(); });
   window.addEventListener("hashchange", route);
 
   // Cusboonaysiin toos ah: 60-kii ilbiriqsi (kaliya marka bogga la eegayo)
