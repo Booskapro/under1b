@@ -539,12 +539,41 @@
     return { prices, marketCaps: [], full: true };
   }
 
+  // ALL (labaad): token-nada DEX-ka (Ethereum, BSC, Solana, Base…) → GeckoTerminal, bilaash
+  const GT_NET = { ethereum: "eth", "binance-smart-chain": "bsc", solana: "solana", base: "base", "arbitrum-one": "arbitrum",
+    "polygon-pos": "polygon_pos", avalanche: "avax", "optimistic-ethereum": "optimism", "the-open-network": "ton",
+    sui: "sui-network", tron: "tron", "hyperevm": "hyperevm", sonic: "sonic", "berachain": "berachain", linea: "linea", blast: "blast", fantom: "ftm", cronos: "cro", mantle: "mantle" };
+  async function geckoTerminalAll(coin) {
+    if (coin.src !== "cg") throw new Error("not cg");
+    const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`);
+    if (!r.ok) throw new Error("CG " + r.status);
+    const plats = Object.entries((await r.json()).platforms || {}).filter(([k, v]) => v && GT_NET[k]);
+    const GT = "https://api.geckoterminal.com/api/v2";
+    const H = { headers: { accept: "application/json;version=20230302" } };
+    for (const [plat, addr] of plats) {
+      const net = GT_NET[plat];
+      const pr = await fetch(`${GT}/networks/${net}/tokens/${addr}/pools?page=1`, H);
+      if (!pr.ok) continue;
+      const pool = (((await pr.json()).data || [])[0] || {}).attributes;
+      if (!pool || !pool.address) continue;
+      const or = await fetch(`${GT}/networks/${net}/pools/${pool.address}/ohlcv/day?limit=1000&currency=usd&token=${addr}`, H);
+      if (!or.ok) continue;
+      const list = ((((await or.json()).data || {}).attributes || {}).ohlcv_list || []).slice().reverse();
+      if (list.length < 30) continue;
+      const last = list[list.length - 1][4];
+      if (coin.price && (last / coin.price > 1.5 || last / coin.price < 0.6)) continue;
+      return { prices: list.map((x) => [x[0] * 1000, x[4]]), marketCaps: [], full: true };
+    }
+    throw new Error("GT none");
+  }
+
   async function fetchChart(coin, days) {
     if (days === "max") {
       const key = "chart:" + coin.id + ":max";
       const hit = memo.get(key);
       if (hit) return hit;
       try { const d = await binanceAll(coin); memo.set(key, d); return d; } catch {}
+      try { const d = await geckoTerminalAll(coin); memo.set(key, d); return d; } catch {}
       // Binance ma hayo → 1 sano (inta API-yada bilaashka ah ogol yihiin)
       const d = await fetchChart(coin, "365");
       return { ...d, onlyYear: true };
