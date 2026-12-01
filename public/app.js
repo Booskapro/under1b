@@ -30,7 +30,7 @@
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
       ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", theme: "Beddel muuqaalka", close: "Xir",
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", follow: "Kala soco X-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -47,7 +47,7 @@
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
       ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago" },
-      now: "Now", noChart: "Chart unavailable right now.", theme: "Toggle theme", close: "Close",
+      now: "Now", noChart: "Chart unavailable right now.", follow: "Follow on X", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -430,28 +430,41 @@
         const tw = (j.links_extended || []).filter((l) => l.type === "twitter")
           .sort((a, b) => ((b.stats && b.stats.followers) || 0) - ((a.stats && a.stats.followers) || 0))[0];
         const h = tw && handleFrom(tw.url);
-        if (h) return { handle: h, followers: tw.stats && tw.stats.followers };
+        const web = ((j.links && j.links.website) || [])[0];
+        if (h || web) return { handle: h, followers: tw && tw.stats && tw.stats.followers, web };
       }
     } catch {}
     // 2) CoinGecko
     if (coin.src === "cg") {
       try {
         const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`);
-        if (r.ok) { const j = await r.json(); const h = j.links && j.links.twitter_screen_name; if (h) return { handle: h }; }
+        if (r.ok) { const j = await r.json(); const h = j.links && j.links.twitter_screen_name; const web = j.links && (j.links.homepage || []).find(Boolean); if (h || web) return { handle: h || null, web }; }
       } catch {}
     }
     return null;
   }
   async function loadX(m) {
     const c = m.coin;
+    $("#mX").hidden = true; $("#mWeb").hidden = true;
+    $("#mXMsg").textContent = t("xLoading");
     if (!(c.id in xCache)) xCache[c.id] = await fetchX(c);
     const x = xCache[c.id];
-    if (S.modal !== m || !x) return;
-    const a = $("#mX");
-    a.href = `https://x.com/${x.handle}`;
-    a.setAttribute("aria-label", `${c.name} on X`);
-    $("#mXName").innerHTML = `@${esc(x.handle)}${x.followers ? ` <small>· ${fmtNum(x.followers)}</small>` : ""}`;
-    a.hidden = false;
+    if (S.modal !== m) return;
+    $("#mXMsg").textContent = x && x.handle ? "" : t("noX");
+    if (x && x.handle) {
+      const a = $("#mX");
+      a.href = `https://x.com/${x.handle}`;
+      a.setAttribute("aria-label", `${c.name} on X: @${x.handle}`);
+      $("#mXName").textContent = "@" + x.handle;
+      $("#mXFol").textContent = x.followers ? `${fmtNum(x.followers)} ${t("followers")}` : "x.com";
+      a.hidden = false;
+    }
+    if (x && x.web && /^https?:\/\//i.test(x.web)) {
+      const w = $("#mWeb");
+      w.href = x.web;
+      $("#mWebName").textContent = x.web.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+      w.hidden = false;
+    }
   }
 
   function closeModal() {

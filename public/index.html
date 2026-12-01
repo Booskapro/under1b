@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -123,15 +123,13 @@
           <span id="mSym" class="muted"></span>
           <span id="mRank" class="pill"></span>
           <span id="mCat" class="pill accent"></span>
-          <a id="mX" class="xbtn" href="#" target="_blank" rel="noopener" hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.2 2.25h3.3l-7.2 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.66l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>
-            <span id="mXName"></span>
-          </a>
         </div>
         <button type="button" id="mClose" class="icon-btn" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
+      <div class="m-body">
+      <div class="m-main">
       <div class="m-price"><span id="mPrice"></span><span id="mChg"></span></div>
       <div class="m-tools">
         <div class="seg" id="ranges">
@@ -153,9 +151,26 @@
         <div class="axis"><span id="axL"></span><span id="axR"></span></div>
       </div>
       <div class="stats" id="mStats"></div>
+      </div>
+      <aside class="m-side" aria-label="Social">
+        <div class="side-card">
+          <small class="muted" data-i18n="follow"></small>
+          <a id="mX" class="xbig" href="#" target="_blank" rel="noopener" hidden>
+            <span class="xicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.2 2.25h3.3l-7.2 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.66l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></span>
+            <span class="xtext"><b id="mXName"></b><small id="mXFol"></small></span>
+            <svg class="xarrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
+          </a>
+          <a id="mWeb" class="webbtn" href="#" target="_blank" rel="noopener" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            <span id="mWebName"></span>
+          </a>
+          <div id="mXMsg" class="muted small"></div>
+        </div>
+      </aside>
+      </div>
     </div>
   </div>
 
-  <script src="/app.js?v=5"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>
