@@ -70,7 +70,7 @@ for (const c of coins) {
   if (!(row.mc >= 100000) || !(row.v >= 1000)) continue;
   const sp = thin(c.sparkline_in_7d && c.sparkline_in_7d.price);
   if (sp.length) row.sp = sp;
-  if (max != null && max > 0) { if (max < ONE_B) limited.push(row); }
+  if (max != null && max > 0) { if (Math.round(max) < ONE_B) limited.push(row); } // 999,999,999.9 = 1B → lama ogola
   else if ((total || 0) < ONE_B && (circ || 0) < ONE_B && (total || circ)) unlimited.push(row);
 }
 

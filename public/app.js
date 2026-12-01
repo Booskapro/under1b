@@ -345,7 +345,7 @@
       if (!c || seen.has(c.id)) continue; seen.add(c.id);
       // Coin-nada "dhintay": Market Cap < $100K ama mugga 24h < $1K → lama soo bandhigo
       if (!(c.marketCap >= MIN_MC) || !(c.volume >= MIN_VOL)) continue;
-      if (c.max != null && c.max > 0) { if (c.max < ONE_B) limited.push(c); }
+      if (c.max != null && c.max > 0) { if (Math.round(c.max) < ONE_B) limited.push(c); } // 999,999,999.9 = 1B → lama ogola
       else if ((c.total || 0) < ONE_B && (c.circulating || 0) < ONE_B && (c.total || c.circulating)) unlimited.push(c);
     }
     return { limited, unlimited };
@@ -401,7 +401,7 @@
     if (!r.ok) throw new Error("snap " + r.status);
     const j = await r.json();
     if (!j || !Array.isArray(j.limited) || j.limited.length < 100) throw new Error("snap empty");
-    const alive = (c) => c.marketCap >= MIN_MC && c.volume >= MIN_VOL;
+    const alive = (c) => c.marketCap >= MIN_MC && c.volume >= MIN_VOL && !(c.max && Math.round(c.max) >= ONE_B);
     const d = { limited: j.limited.map(expand).filter(alive), unlimited: (j.unlimited || []).map(expand).filter(alive), updatedAt: j.updatedAt, total: j.total };
     snap = { at: Date.now(), d };
     return d;
