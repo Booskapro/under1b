@@ -217,6 +217,106 @@
     return j;
   }
 
+  // ---------- Xogta: browser-ka ayaa si toos ah u keena (sida xogtacrypto) ----------
+  // 1) CoinGecko (key looma baahna, IP-ga booqdaha) → 2) CoinPaprika → 3) server-ka (/api)
+  const ONE_B = 1e9;
+  const CGB = "https://api.coingecko.com/api/v3";
+  const PAPB = "https://api.coinpaprika.com/v1";
+  const PAP_TAG = {
+    "layer-1": "layer-1-l1", "layer-2": "layer-2-l2", "privacy-coins": "privacy-security",
+    "decentralized-finance-defi": "defi", "artificial-intelligence": "artificial-intelligence", gaming: "gaming",
+    "meme-token": "meme-coin", "real-world-assets-rwa": "real-world-assets-rwa", depin: "depin", oracle: "oracles",
+    "exchange-based-tokens": "centralized-exchange-cex", storage: "big-data-data-storage",
+    "non-fungible-tokens-nft": "nft-tokens", interoperability: "interoperability",
+    "liquid-staking": "liquid-staking-tokens-lst", "payment-solutions": "payments", infrastructure: "infrastructure",
+    metaverse: "metaverse", socialfi: "social-network", stablecoins: "stablecoin",
+  };
+
+  function thinArr(arr, n = 42) {
+    if (!Array.isArray(arr) || arr.length <= n) return arr || [];
+    const st = (arr.length - 1) / (n - 1);
+    return Array.from({ length: n }, (_, i) => arr[Math.round(i * st)]);
+  }
+  const normCG = (c) => ({
+    id: c.id, symbol: String(c.symbol || "").toUpperCase(), name: c.name, image: c.image, rank: c.market_cap_rank,
+    price: c.current_price, change24h: c.price_change_percentage_24h, change7d: c.price_change_percentage_7d_in_currency,
+    marketCap: c.market_cap, volume: c.total_volume, circulating: c.circulating_supply, total: c.total_supply,
+    max: c.max_supply, spark: thinArr(c.sparkline_in_7d && c.sparkline_in_7d.price), src: "cg",
+  });
+  const normPap = (x) => {
+    const q = (x.quotes && x.quotes.USD) || {};
+    return {
+      id: x.id, symbol: String(x.symbol || "").toUpperCase(), name: x.name, rank: x.rank || null,
+      image: `https://static.coinpaprika.com/coin/${x.id}/logo.png`,
+      price: q.price, change24h: q.percent_change_24h, change7d: q.percent_change_7d,
+      marketCap: q.market_cap, volume: q.volume_24h, circulating: x.circulating_supply || null,
+      total: x.total_supply || null, max: x.max_supply || null, spark: [], src: "pap",
+    };
+  };
+  // XEERKA 1B: max < 1B → liiska; max ma jiro & total/circ < 1B → "xad ma leh"; wixii kale → lama soo bandhigo
+  function classify(list) {
+    const limited = [], unlimited = [], seen = new Set();
+    for (const c of list) {
+      if (!c || seen.has(c.id)) continue; seen.add(c.id);
+      if (c.max != null && c.max > 0) { if (c.max < ONE_B) limited.push(c); }
+      else if ((c.total || 0) < ONE_B && (c.circulating || 0) < ONE_B && (c.total || c.circulating)) unlimited.push(c);
+    }
+    return { limited, unlimited };
+  }
+
+  async function fromCoinGecko(cat) {
+    const pages = cat === "all" ? [1, 2] : [1];
+    const out = [];
+    for (const pg of pages) {
+      const url = `${CGB}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}&sparkline=true&price_change_percentage=24h,7d${cat === "all" ? "" : "&category=" + cat}`;
+      const r = await fetch(url);
+      if (!r.ok) { if (out.length) break; throw new Error("CG " + r.status); }
+      const j = await r.json();
+      if (!Array.isArray(j)) throw new Error("CG data");
+      out.push(...j);
+    }
+    return { ...classify(out.map(normCG)), source: "CoinGecko" };
+  }
+
+  let papTickers = null;
+  async function fromPaprika(cat) {
+    if (!papTickers || Date.now() - papTickers.at > 5 * 60e3) {
+      const r = await fetch(`${PAPB}/tickers?quotes=USD`);
+      if (!r.ok) throw new Error("PAP " + r.status);
+      papTickers = { at: Date.now(), d: (await r.json()).map(normPap) };
+    }
+    let list = papTickers.d;
+    if (cat !== "all") {
+      const r = await fetch(`${PAPB}/tags/${PAP_TAG[cat]}?additional_fields=coins`);
+      if (!r.ok) throw new Error("PAP tag " + r.status);
+      const ids = new Set((await r.json()).coins || []);
+      list = list.filter((c) => ids.has(c.id));
+    }
+    return { ...classify(list), source: "CoinPaprika" };
+  }
+
+  // Kayd yar oo browser-ka ah (55 ilbiriqsi) si aan xadka API-ga loo gaarin
+  const memo = {
+    get(k) { try { const v = JSON.parse(sessionStorage.getItem("u1b:" + k)); return v && Date.now() - v.at < 55e3 ? v.d : null; } catch { return null; } },
+    set(k, d) { try { sessionStorage.setItem("u1b:" + k, JSON.stringify({ at: Date.now(), d })); } catch {} },
+  };
+
+  async function fetchCategory(cat) {
+    const hit = memo.get(cat);
+    if (hit) return hit;
+    const tries = [() => fromCoinGecko(cat), () => fromPaprika(cat), () => getJSON(`/api/coins?cat=${encodeURIComponent(cat)}`)];
+    let lastErr;
+    for (const tr of tries) {
+      try {
+        const d = await tr();
+        if ((d.limited && d.limited.length) || (d.unlimited && d.unlimited.length)) {
+          d.updatedAt = Date.now(); memo.set(cat, d); return d;
+        }
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error("no data");
+  }
+
   async function load(showLoading) {
     const cat = S.cat;
     if (showLoading) { S.data = null; render(); }
@@ -228,11 +328,32 @@
         d.updatedAt = Date.now();
         S.newIds = new Set(d.ids || []);
       } else {
-        d = await getJSON(`/api/coins?cat=${encodeURIComponent(cat)}`);
+        d = await fetchCategory(cat);
       }
       if (cat === S.cat) { S.data = d; render(); }
     } catch (e) {
-      if (cat === S.cat && !S.data) { S.data = { error: "fail", limited: [], unlimited: [] }; render(); }
+      if (cat === S.cat && (!S.data || !S.data.limited || !S.data.limited.length)) { S.data = { error: "fail", limited: [], unlimited: [] }; render(); }
+    }
+  }
+
+  // Chart: browser-ka ayaa toos u keena; haddii uu diido → server-ka
+  async function fetchChart(coin, days) {
+    try {
+      if (coin.src === "cg") {
+        const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}/market_chart?vs_currency=usd&days=${days}`);
+        if (!r.ok) throw new Error("CG " + r.status);
+        const j = await r.json();
+        return { prices: j.prices || [], marketCaps: j.market_caps || [] };
+      }
+      const back = days === "365" ? 364 : Number(days);
+      const start = new Date(Date.now() - back * 86400000);
+      const startStr = days === "1" ? start.toISOString().slice(0, 19) + "Z" : start.toISOString().slice(0, 10);
+      const r = await fetch(`${PAPB}/tickers/${encodeURIComponent(coin.id)}/historical?start=${encodeURIComponent(startStr)}&interval=${days === "1" ? "1h" : "1d"}`);
+      if (!r.ok) throw new Error("PAP " + r.status);
+      const rows = await r.json();
+      return { prices: rows.map((x) => [Date.parse(x.timestamp), x.price]), marketCaps: rows.map((x) => [Date.parse(x.timestamp), x.market_cap]) };
+    } catch (e) {
+      return getJSON(`/api/chart?id=${encodeURIComponent(coin.id)}&days=${days}&src=${coin.src || "pap"}`);
     }
   }
 
@@ -283,7 +404,7 @@
     $("#chartMsg").hidden = false;
     $("#chartMsg").textContent = t("loading");
     try {
-      const d = await getJSON(`/api/chart?id=${encodeURIComponent(m.coin.id)}&days=${m.days}&src=${m.coin.src || "pap"}`);
+      const d = await fetchChart(m.coin, m.days);
       if (S.modal !== m) return;
       m.series = d;
       drawChart();
