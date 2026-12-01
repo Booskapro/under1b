@@ -158,7 +158,7 @@
   }
   function renderMovers() {
     const up = S.mover !== "down";
-    $("#moversTitle").textContent = up ? t("topG") : t("topL");
+    $("#moversTitle").innerHTML = `${esc(up ? t("topG") : t("topL"))} <span class="rule-pill">Max Supply &lt; 1B</span>`;
     document.querySelectorAll("#moverTabs button").forEach((b) => b.classList.toggle("on", (b.dataset.mv === "up") === up));
     const list = ((S.data && S.data.limited) || []).filter((c) => c.change24h != null && (c.volume || 0) > 10000)
       .sort((a, b) => up ? b.change24h - a.change24h : a.change24h - b.change24h).slice(0, 13);
@@ -169,6 +169,7 @@
       return `<button type="button" class="g-card ${size}" data-id="${esc(c.id)}">
         <div class="g-top"><span class="logo-wrap">${esc(c.symbol.charAt(0))}<img src="${esc(c.image)}" alt="" width="28" height="28" loading="lazy" onerror="this.remove()"></span>
           <b class="g-sym">${esc(c.symbol)}</b>${badge}</div>
+        <div class="g-max">Max ${fmtNum(c.max)}</div>
         <div class="g-price"><span class="muted">${fmtPrice(c.price)}</span> <b class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${(c.change24h || 0) >= 0 ? "▲" : "▼"}${Math.abs(c.change24h).toFixed(1)}%</b></div>
         ${size === "sm" ? "" : (c.spark && c.spark.length > 1) ? sparkArea(c.spark, 200, size === "lg" ? 90 : 60, col)
           : `<div class="g-big ${(c.change24h || 0) >= 0 ? "up" : "down"}">${(c.change24h || 0) >= 0 ? "+" : ""}${(c.change24h || 0).toFixed(1)}%<small>24h · 7D ${fmtPct(c.change7d)}</small></div>`}
