@@ -98,7 +98,7 @@
     if (p == null) return "—";
     return (p >= 0 ? "+" : "") + p.toFixed(2) + "%";
   }
-  const pctOf = (c) => (c.max ? (c.circulating / c.max) * 100 : null);
+  const pctOf = (c) => (c.max && c.circulating ? (c.circulating / c.max) * 100 : null);
 
   // ---------- Sparkline yar ----------
   function spark(arr) {
@@ -426,7 +426,9 @@
       const r = await fetch(`${PAPB}/coins/${encodeURIComponent(coin.src === "pap" ? coin.id : papId(coin))}`);
       if (r.ok) {
         const j = await r.json();
-        const tw = (j.links_extended || []).find((l) => l.type === "twitter");
+        // X-yada badan haddii ay jiraan → kan followers-ka ugu badan leh (kan rasmiga ah)
+        const tw = (j.links_extended || []).filter((l) => l.type === "twitter")
+          .sort((a, b) => ((b.stats && b.stats.followers) || 0) - ((a.stats && a.stats.followers) || 0))[0];
         const h = tw && handleFrom(tw.url);
         if (h) return { handle: h, followers: tw.stats && tw.stats.followers };
       }
@@ -465,7 +467,7 @@
       ["Market Cap", fmtBig(c.marketCap)],
       [t("vol"), fmtBig(c.volume)],
       [t("circ"), `${fmtNum(c.circulating)} ${esc(c.symbol)}`],
-      ["Max Supply", c.max ? `${fmtNum(c.max)} (${(pctOf(c) || 0).toFixed(1)}%)` : `∞ ${esc(t("noLimit"))}`],
+      ["Max Supply", c.max ? `${fmtNum(c.max)}${pctOf(c) != null ? ` (${pctOf(c).toFixed(1)}%)` : ""}` : `∞ ${esc(t("noLimit"))}`],
       ["7D %", `<span class="${(c.change7d || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change7d)}</span>`],
     ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
   }
@@ -526,7 +528,7 @@
       [`${t("hi")} (${$(`#ranges button[data-days="${m.days}"]`).textContent})`, fmt(hi)],
       [`${t("lo")} (${$(`#ranges button[data-days="${m.days}"]`).textContent})`, fmt(lo)],
       [t("circ"), `${fmtNum(c.circulating)} ${esc(c.symbol)}`],
-      ["Max Supply", c.max ? `${fmtNum(c.max)} (${pctOf(c).toFixed(1)}%)` : `∞ ${esc(t("noLimit"))}`],
+      ["Max Supply", c.max ? `${fmtNum(c.max)}${pctOf(c) != null ? ` (${pctOf(c).toFixed(1)}%)` : ""}` : `∞ ${esc(t("noLimit"))}`],
       [`${$(`#ranges button[data-days="${m.days}"]`).textContent} %`, `<span class="${change >= 0 ? "up" : "down"}">${fmtPct(change)}</span>`],
     ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
 
