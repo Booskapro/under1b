@@ -260,3 +260,4 @@ a.ex-row:hover { outline: 1px solid var(--accent); }
 .w-top { display: flex; align-items: center; gap: 8px; } .w-top b { text-transform: capitalize; } .w-top a { margin-left: auto; font-family: ui-monospace, monospace; font-size: 12px; }
 .copy-btn { border: 1px solid var(--border); background: var(--panel2); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; }
 .w-chips { display: flex; flex-wrap: wrap; gap: 5px; } .w-chip { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--chip-bg); color: var(--accent-text); border: 1px solid var(--chip-border); }
+.w-top b.nocap { text-transform: none; }

@@ -777,7 +777,7 @@
       }).join("");
     } else {
       const ws = NATIVE_WALLETS[c.id] || ["Ledger", "Trust Wallet"];
-      html = `<div class="w-row"><div class="w-top"><b>${esc(t("native"))}</b></div><div class="w-chips">${ws.map((w) => `<span class="w-chip">${esc(w)}</span>`).join("")}</div></div>`;
+      html = `<div class="w-row"><div class="w-top"><b class="nocap">${esc(t("native"))}</b></div><div class="w-chips">${ws.map((w) => `<span class="w-chip">${esc(w)}</span>`).join("")}</div></div>`;
     }
     $("#wList").innerHTML = html + `<span class="muted small">${esc(t("wNote"))}</span>`;
   }
