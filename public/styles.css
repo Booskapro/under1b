@@ -136,3 +136,8 @@ table.coins { width: 100%; border-collapse: collapse; font-size: 14px; }
   h1 { font-size: 26px; }
   #mPrice { font-size: 30px; }
 }
+
+/* Badhanka X ee coin-ka */
+.xbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 700; }
+.xbtn:hover { opacity: .85; }
+.xbtn small { font-weight: 500; opacity: .75; }

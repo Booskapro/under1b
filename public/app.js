@@ -409,7 +409,47 @@
     $("#modal").hidden = false;
     document.body.style.overflow = "hidden";
     $("#mClose").focus();
+    $("#mX").hidden = true;
+    loadX(S.modal);
     loadChart();
+  }
+
+  // ---------- X (Twitter) ee coin-ka ----------
+  const xCache = {};
+  function handleFrom(url) {
+    const m = /(?:twitter|x)\.com\/(?:#!\/)?@?([A-Za-z0-9_]{1,15})/i.exec(url || "");
+    return m && !/^(home|share|intent|search|i)$/i.test(m[1]) ? m[1] : null;
+  }
+  async function fetchX(coin) {
+    // 1) CoinPaprika (key looma baahna)
+    try {
+      const r = await fetch(`${PAPB}/coins/${encodeURIComponent(coin.src === "pap" ? coin.id : papId(coin))}`);
+      if (r.ok) {
+        const j = await r.json();
+        const tw = (j.links_extended || []).find((l) => l.type === "twitter");
+        const h = tw && handleFrom(tw.url);
+        if (h) return { handle: h, followers: tw.stats && tw.stats.followers };
+      }
+    } catch {}
+    // 2) CoinGecko
+    if (coin.src === "cg") {
+      try {
+        const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`);
+        if (r.ok) { const j = await r.json(); const h = j.links && j.links.twitter_screen_name; if (h) return { handle: h }; }
+      } catch {}
+    }
+    return null;
+  }
+  async function loadX(m) {
+    const c = m.coin;
+    if (!(c.id in xCache)) xCache[c.id] = await fetchX(c);
+    const x = xCache[c.id];
+    if (S.modal !== m || !x) return;
+    const a = $("#mX");
+    a.href = `https://x.com/${x.handle}`;
+    a.setAttribute("aria-label", `${c.name} on X`);
+    $("#mXName").innerHTML = `@${esc(x.handle)}${x.followers ? ` <small>· ${fmtNum(x.followers)}</small>` : ""}`;
+    a.hidden = false;
   }
 
   function closeModal() {
