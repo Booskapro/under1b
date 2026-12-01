@@ -385,6 +385,39 @@
     set(k, d) { try { sessionStorage.setItem("u1b:" + k, JSON.stringify({ at: Date.now(), d })); } catch {} },
   };
 
+  // ---------- Snapshot: DHAMMAAN coin-nada (GitHub Actions, 15-kii daqiiqaba) ----------
+  const DATA = "https://raw.githubusercontent.com/Booskapro/under1b/data/";
+  const expand = (x) => ({
+    id: x.i, symbol: x.s, name: x.n, image: x.im, rank: x.r, price: x.p, change24h: x.c, change7d: x.c7,
+    marketCap: x.mc, volume: x.v, fdv: x.fd, circulating: x.cs, total: x.ts, max: x.ms, spark: x.sp || [], src: "cg",
+  });
+  let snap = null;
+  async function getSnapshot() {
+    if (snap && Date.now() - snap.at < 5 * 60e3) return snap.d;
+    const r = await fetch(DATA + "all.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("snap " + r.status);
+    const j = await r.json();
+    if (!j || !Array.isArray(j.limited) || j.limited.length < 100) throw new Error("snap empty");
+    const d = { limited: j.limited.map(expand), unlimited: (j.unlimited || []).map(expand), updatedAt: j.updatedAt, total: j.total };
+    snap = { at: Date.now(), d };
+    return d;
+  }
+  // Xogta live (60s) ayaa ka horreysa snapshot-ka (15 daqiiqo)
+  function overlay(live, base) {
+    const have = new Set([...(live.limited || []), ...(live.unlimited || [])].map((c) => c.id));
+    return {
+      ...live,
+      limited: [...(live.limited || []), ...base.limited.filter((c) => !have.has(c.id))],
+      unlimited: [...(live.unlimited || []), ...base.unlimited.filter((c) => !have.has(c.id))],
+    };
+  }
+  async function newFromSnapshot() {
+    const [base, nj] = await Promise.all([getSnapshot(), fetch(DATA + "new.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("new"); return r.json(); })]);
+    const seen = new Map((nj.coins || []).map((x) => [x.i, x.t]));
+    const pick = (arr) => arr.filter((c) => seen.has(c.id)).map((c) => ({ ...c, firstSeen: seen.get(c.id) }));
+    return { enabled: true, ids: [...seen.keys()], limited: pick(base.limited), unlimited: pick(base.unlimited), updatedAt: nj.updatedAt, source: "CoinGecko" };
+  }
+
   // ---------- "Dhammaan": liis ballaaran (~3,000 coin) oo tartiib loo soo rarayo ----------
   let deep = null, deepBusy = false;
   try { const v = JSON.parse(localStorage.getItem("u1b:deep")); if (v && Date.now() - v.at < 30 * 60e3) deep = v; } catch {}
@@ -457,13 +490,19 @@
     try {
       let d;
       if (cat === "new") {
-        d = await getJSON("/api/new");
-        if (!d.enabled) d.error = "nokv";
-        d.updatedAt = Date.now();
+        try { d = await newFromSnapshot(); }
+        catch { d = await getJSON("/api/new"); if (!d.enabled) d.error = "nokv"; d.updatedAt = Date.now(); }
         S.newIds = new Set(d.ids || []);
+      } else if (cat === "all") {
+        let base = null, live = null;
+        try { base = await getSnapshot(); } catch {}
+        try { live = await fetchCategory("all"); } catch {}
+        if (base && live) d = overlay(live, base);
+        else if (base) d = { ...base, source: "CoinGecko" };
+        else if (live) { d = mergeDeep(live); deepLoad(); }
+        else throw new Error("no data");
       } else {
         d = await fetchCategory(cat);
-        if (cat === "all") { d = mergeDeep(d); deepLoad(); }
       }
       if (cat === S.cat) { S.data = d; render(); }
     } catch (e) {
@@ -540,7 +579,13 @@
   }
 
   async function loadNewIds() {
-    try { const d = await getJSON("/api/new"); S.newIds = new Set(d.ids || []); renderRows(); } catch {}
+    try {
+      const r = await fetch(DATA + "new.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error();
+      S.newIds = new Set(((await r.json()).coins || []).map((x) => x.i)); renderRows();
+    } catch {
+      try { const d = await getJSON("/api/new"); S.newIds = new Set(d.ids || []); renderRows(); } catch {}
+    }
   }
 
   // ---------- Daaqadda chart-ka ----------
