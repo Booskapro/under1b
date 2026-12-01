@@ -66,6 +66,8 @@ for (const c of coins) {
     fd: c.fully_diluted_valuation ? Math.round(c.fully_diluted_valuation) : null,
     cs: circ ? Math.round(circ) : null, ts: total ? Math.round(total) : null, ms: max ? Math.round(max) : null,
   };
+  // Coin-nada "dhintay": Market Cap < $100K ama mugga 24h < $1K → lama kaydiyo
+  if (!(row.mc >= 100000) || !(row.v >= 1000)) continue;
   const sp = thin(c.sparkline_in_7d && c.sparkline_in_7d.price);
   if (sp.length) row.sp = sp;
   if (max != null && max > 0) { if (max < ONE_B) limited.push(row); }

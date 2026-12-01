@@ -302,6 +302,7 @@
   // ---------- Xogta: browser-ka ayaa si toos ah u keena (sida xogtacrypto) ----------
   // 1) CoinGecko (key looma baahna, IP-ga booqdaha) → 2) CoinPaprika → 3) server-ka (/api)
   const ONE_B = 1e9;
+  const MIN_MC = 100000, MIN_VOL = 1000; // xadka ugu yar (coin-nada nool oo kaliya)
   const CGB = "https://api.coingecko.com/api/v3";
   const PAPB = "https://api.coinpaprika.com/v1";
   const PAP_TAG = {
@@ -342,6 +343,8 @@
     const limited = [], unlimited = [], seen = new Set();
     for (const c of list) {
       if (!c || seen.has(c.id)) continue; seen.add(c.id);
+      // Coin-nada "dhintay": Market Cap < $100K ama mugga 24h < $1K → lama soo bandhigo
+      if (!(c.marketCap >= MIN_MC) || !(c.volume >= MIN_VOL)) continue;
       if (c.max != null && c.max > 0) { if (c.max < ONE_B) limited.push(c); }
       else if ((c.total || 0) < ONE_B && (c.circulating || 0) < ONE_B && (c.total || c.circulating)) unlimited.push(c);
     }
@@ -398,7 +401,8 @@
     if (!r.ok) throw new Error("snap " + r.status);
     const j = await r.json();
     if (!j || !Array.isArray(j.limited) || j.limited.length < 100) throw new Error("snap empty");
-    const d = { limited: j.limited.map(expand), unlimited: (j.unlimited || []).map(expand), updatedAt: j.updatedAt, total: j.total };
+    const alive = (c) => c.marketCap >= MIN_MC && c.volume >= MIN_VOL;
+    const d = { limited: j.limited.map(expand).filter(alive), unlimited: (j.unlimited || []).map(expand).filter(alive), updatedAt: j.updatedAt, total: j.total };
     snap = { at: Date.now(), d };
     return d;
   }
