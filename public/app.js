@@ -337,8 +337,31 @@
   }
 
   // Chart: browser-ka ayaa toos u keena; haddii uu diido → server-ka
+  // CoinPaprika chart (id: "trac-origintrail" = symbol + magaca)
+  async function papChart(id, days) {
+    const back = days === "365" ? 364 : Number(days);
+    const start = new Date(Date.now() - back * 86400000);
+    const startStr = days === "1" ? start.toISOString().slice(0, 19) + "Z" : start.toISOString().slice(0, 10);
+    const r = await fetch(`${PAPB}/tickers/${encodeURIComponent(id)}/historical?start=${encodeURIComponent(startStr)}&interval=${days === "1" ? "1h" : "1d"}`);
+    if (!r.ok) throw new Error("PAP " + r.status);
+    const rows = await r.json();
+    if (!Array.isArray(rows) || rows.length < 2) throw new Error("PAP empty");
+    return { prices: rows.map((x) => [Date.parse(x.timestamp), x.price]), marketCaps: rows.map((x) => [Date.parse(x.timestamp), x.market_cap]) };
+  }
+  const papId = (c) => `${c.symbol}-${c.name}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
   async function fetchChart(coin, days) {
     try {
+      return await fetchChartMain(coin, days);
+    } catch (e) {
+      // CoinGecko diiday → CoinPaprika (id la qiyaasay) → server-ka
+      if (coin.src === "cg") { try { return await papChart(papId(coin), days); } catch {} }
+      return getJSON(`/api/chart?id=${encodeURIComponent(coin.id)}&days=${days}&src=${coin.src || "pap"}`);
+    }
+  }
+
+  async function fetchChartMain(coin, days) {
+    {
       if (coin.src === "cg") {
         const key = "chart:" + coin.id + ":" + days;
         const hit = memo.get(key);
@@ -346,22 +369,14 @@
         const url = `${CGB}/coins/${encodeURIComponent(coin.id)}/market_chart?vs_currency=usd&days=${days}`;
         let r = await fetch(url);
         // CoinGecko xad (429): sug yar oo mar kale isku day
-        for (let i = 0; i < 2 && r.status === 429; i++) { await new Promise((ok) => setTimeout(ok, 2500 * (i + 1))); r = await fetch(url); }
+        if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 2000)); r = await fetch(url); }
         if (!r.ok) throw new Error("CG " + r.status);
         const j = await r.json();
         const out = { prices: j.prices || [], marketCaps: j.market_caps || [] };
         if (out.prices.length > 1) memo.set(key, out);
         return out;
       }
-      const back = days === "365" ? 364 : Number(days);
-      const start = new Date(Date.now() - back * 86400000);
-      const startStr = days === "1" ? start.toISOString().slice(0, 19) + "Z" : start.toISOString().slice(0, 10);
-      const r = await fetch(`${PAPB}/tickers/${encodeURIComponent(coin.id)}/historical?start=${encodeURIComponent(startStr)}&interval=${days === "1" ? "1h" : "1d"}`);
-      if (!r.ok) throw new Error("PAP " + r.status);
-      const rows = await r.json();
-      return { prices: rows.map((x) => [Date.parse(x.timestamp), x.price]), marketCaps: rows.map((x) => [Date.parse(x.timestamp), x.market_cap]) };
-    } catch (e) {
-      return getJSON(`/api/chart?id=${encodeURIComponent(coin.id)}&days=${days}&src=${coin.src || "pap"}`);
+      return papChart(coin.id, days);
     }
   }
 
