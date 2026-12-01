@@ -30,7 +30,7 @@
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
       ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor", max: "Bilowgii" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", allShort: "Dhammaan", gainers: "Kor u kacay", losers: "Hoos u dhacay", topG: "Kuwa ugu kacay 24h", topL: "Kuwa ugu dhacay 24h", summary: "Kooban suuqa (< 1B)", sCount: "Tirada coin-nada", sMc: "Market Cap guud", sVol: "Mugga 24h guud", sAvg: "Celceliska 24h", sUpDown: "Kor / Hoos", sTopVol: "Mugga ugu badan", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -47,7 +47,7 @@
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
       ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago", max: "Start" },
-      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
+      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", allShort: "All", gainers: "Gainers", losers: "Losers", topG: "Top Gainers 24h", topL: "Top Losers 24h", summary: "Market summary (< 1B)", sCount: "Coins", sMc: "Total market cap", sVol: "Total volume 24h", sAvg: "Average 24h", sUpDown: "Up / Down", sTopVol: "Top volume", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -130,9 +130,72 @@
 
   // ---------- Sidebar ----------
   function renderCats() {
+    const newPill = `<a class="cat new${S.cat === "new" ? " on" : ""}" href="#/new">✦ ${esc(t("newCat"))} <b class="badge">NEW</b></a>`;
     $("#catList").innerHTML = CATS.map(([id, name]) =>
-      `<a class="cat${S.cat === id ? " on" : ""}" href="#/${id}">${esc(id === "all" ? t("allCat") : name)}</a>`).join("");
-    $(".new-link").classList.toggle("on", S.cat === "new");
+      `<a class="cat${S.cat === id ? " on" : ""}" href="#/${id}">${esc(id === "all" ? t("allShort") : name)}</a>`).join("") + newPill;
+  }
+
+  // ---------- Ticker (qiimaha oo socda) ----------
+  function renderTicker() {
+    const list = ((S.data && S.data.limited) || []).slice().sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0)).slice(0, 20);
+    if (!list.length) return;
+    const item = (c) => `<button type="button" class="tk" data-id="${esc(c.id)}">
+      <span class="logo-wrap sm">${esc(c.symbol.charAt(0))}<img src="${esc(c.image)}" alt="" width="18" height="18" loading="lazy" onerror="this.remove()"></span>
+      <b>${esc(c.symbol)}</b><span class="muted">${fmtPrice(c.price)}</span>
+      <span class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${(c.change24h || 0) >= 0 ? "▲" : "▼"}${Math.abs(c.change24h || 0).toFixed(2)}%</span></button>`;
+    const html = list.map(item).join("");
+    $("#ticker").innerHTML = html + html; // laba jeer → wareeg aan joogsi lahayn
+  }
+
+  // ---------- Top Gainers / Losers (kaararka) ----------
+  function sparkArea(arr, w, h, color) {
+    if (!arr || arr.length < 2) return "";
+    const lo = Math.min(...arr), hi = Math.max(...arr), r = hi - lo || 1;
+    const pts = arr.map((v, i) => `${((i / (arr.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - lo) / r) * (h - 8)).toFixed(1)}`).join(" ");
+    return `<svg class="g-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="${pts} ${w},${h} 0,${h}" fill="${color}" fill-opacity="0.10"/>
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  function renderMovers() {
+    const up = S.mover !== "down";
+    $("#moversTitle").textContent = up ? t("topG") : t("topL");
+    document.querySelectorAll("#moverTabs button").forEach((b) => b.classList.toggle("on", (b.dataset.mv === "up") === up));
+    const list = ((S.data && S.data.limited) || []).filter((c) => c.change24h != null && (c.volume || 0) > 10000)
+      .sort((a, b) => up ? b.change24h - a.change24h : a.change24h - b.change24h).slice(0, 13);
+    $("#gainers").innerHTML = list.map((c, i) => {
+      const size = i < 3 ? "lg" : i < 7 ? "md" : "sm";
+      const col = (c.change24h || 0) >= 0 ? "var(--up)" : "var(--down)";
+      const badge = i < 3 ? `<span class="crown">👑 TOP${i + 1}</span>` : `<span class="g-rank">${i + 1}</span>`;
+      return `<button type="button" class="g-card ${size}" data-id="${esc(c.id)}">
+        <div class="g-top"><span class="logo-wrap">${esc(c.symbol.charAt(0))}<img src="${esc(c.image)}" alt="" width="28" height="28" loading="lazy" onerror="this.remove()"></span>
+          <b class="g-sym">${esc(c.symbol)}</b>${badge}</div>
+        <div class="g-price"><span class="muted">${fmtPrice(c.price)}</span> <b class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${(c.change24h || 0) >= 0 ? "▲" : "▼"}${Math.abs(c.change24h).toFixed(1)}%</b></div>
+        ${size === "sm" ? "" : (c.spark && c.spark.length > 1) ? sparkArea(c.spark, 200, size === "lg" ? 90 : 60, col)
+          : `<div class="g-big ${(c.change24h || 0) >= 0 ? "up" : "down"}">${(c.change24h || 0) >= 0 ? "+" : ""}${(c.change24h || 0).toFixed(1)}%<small>24h · 7D ${fmtPct(c.change7d)}</small></div>`}
+      </button>`;
+    }).join("") || `<div class="muted small">${esc(t("loading"))}</div>`;
+  }
+
+  // ---------- Kooban suuqa ----------
+  function renderSummary() {
+    const l = (S.data && S.data.limited) || [];
+    if (!l.length) { $("#summary").innerHTML = ""; return; }
+    const mc = l.reduce((a, c) => a + (c.marketCap || 0), 0);
+    const vol = l.reduce((a, c) => a + (c.volume || 0), 0);
+    const ups = l.filter((c) => (c.change24h || 0) >= 0).length;
+    const avg = l.reduce((a, c) => a + (c.change24h || 0), 0) / l.length;
+    const topVol = l.slice().sort((a, b) => (b.volume || 0) - (a.volume || 0))[0];
+    const rows = [
+      [t("sCount"), `${l.length}`],
+      [t("sMc"), fmtBig(mc)],
+      [t("sVol"), fmtBig(vol)],
+      [t("sAvg"), `<span class="${avg >= 0 ? "up" : "down"}">${fmtPct(avg)}</span>`],
+      [t("sUpDown"), `<span class="up">▲ ${ups}</span> / <span class="down">▼ ${l.length - ups}</span>`],
+      [t("sTopVol"), topVol ? `<button type="button" class="link-btn" data-id="${esc(topVol.id)}">${esc(topVol.symbol)}</button>` : "—"],
+    ];
+    const upPct = (ups / l.length) * 100;
+    $("#summary").innerHTML = rows.map(([k, v]) => `<div class="info-row"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("") +
+      `<div class="mood"><i style="width:${upPct.toFixed(0)}%"></i></div>`;
   }
 
   // ---------- Liiska ----------
@@ -207,6 +270,9 @@
     document.title = `${name} · Under1B`;
     renderCats();
     renderRows();
+    renderTicker();
+    renderMovers();
+    renderSummary();
   }
 
   // ---------- Soo dejinta xogta ----------
@@ -616,6 +682,10 @@
   }
 
   document.addEventListener("click", (e) => {
+    const mv = e.target.closest("#moverTabs button");
+    if (mv) { S.mover = mv.dataset.mv; return renderMovers(); }
+    const card = e.target.closest(".g-card, .tk, .link-btn");
+    if (card) return openModal(card.dataset.id);
     const coin = e.target.closest(".coin-btn");
     if (coin) return openModal(coin.dataset.id);
     const lang = e.target.closest("[data-lang]");

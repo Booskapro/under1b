@@ -9,14 +9,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=9">
+  <link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
+  <!-- Ticker: qiimaha oo socda (sida RootData) -->
+  <div class="ticker" aria-label="Prices"><div class="ticker-track" id="ticker"></div></div>
+
   <header class="topbar">
     <div class="brand">
       <a href="#/all" class="logo">Under<span>1B</span></a>
       <span class="tagline" data-i18n="tagline"></span>
     </div>
+    <label class="search top-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search" type="search" autocomplete="off">
+    </label>
     <div class="controls">
       <span class="live"><i></i><span id="liveText">LIVE · 60s</span></span>
       <div class="seg" role="group" aria-label="Language">
@@ -30,40 +37,36 @@
     </div>
   </header>
 
-  <div class="layout">
-    <nav class="sidebar" aria-label="Categories">
-      <a href="#/new" class="new-link" data-cat="new">
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg><span data-i18n="newCat"></span></span>
-        <b class="badge">NEW</b>
-      </a>
-      <div class="side-title" data-i18n="cats"></div>
-      <div id="catList"></div>
-    </nav>
+  <main class="wrap">
+    <!-- Top Gainers + Kooban -->
+    <section class="hero">
+      <div class="movers">
+        <div class="movers-head">
+          <h2 id="moversTitle"></h2>
+          <div class="seg" id="moverTabs">
+            <button type="button" data-mv="up" class="on" data-i18n="gainers"></button>
+            <button type="button" data-mv="down" data-i18n="losers"></button>
+          </div>
+        </div>
+        <div class="g-grid" id="gainers"></div>
+      </div>
+      <aside class="summary">
+        <h3 data-i18n="summary"></h3>
+        <div id="summary"></div>
+        <div class="rule-mini"><b class="badge">NEW</b><span data-i18n="newNote"></span></div>
+      </aside>
+    </section>
 
-    <main class="content">
+    <!-- Qaybaha (tabs) -->
+    <nav class="cat-tabs" id="catList" aria-label="Categories"></nav>
+
+    <div class="content">
       <div class="head">
         <div>
           <h1 id="title">Layer 1 (L1)</h1>
           <p id="subtitle" class="muted"></p>
         </div>
-        <div class="tools">
-          <span class="chip">Max Supply &lt; 1B</span>
-          <label class="search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="search" type="search" autocomplete="off">
-          </label>
-        </div>
-      </div>
-
-      <div class="rule-box">
-        <b class="badge">NEW</b>
-        <div class="rule-text">
-          <strong data-i18n="newTitle"></strong>
-          <span class="muted" data-i18n="newNote"></span>
-        </div>
-        <div class="rule-tags">
-          <span class="ok">✓ Max Supply &lt; 1B</span>
-        </div>
+        <span class="chip">✓ Max Supply &lt; 1B</span>
       </div>
 
       <div id="status" class="status" hidden></div>
@@ -110,8 +113,8 @@
           </a>
         </div>
       </footer>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <!-- Daaqadda chart-ka -->
   <div id="modal" class="modal" hidden>
@@ -176,6 +179,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=9"></script>
+  <script src="/app.js?v=11"></script>
 </body>
 </html>
