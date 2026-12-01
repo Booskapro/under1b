@@ -46,3 +46,17 @@ jobs:
           git add all.json new.json known.json
           git commit -q -m "[CF-Pages-Skip] data snapshot $(date -u +%FT%TZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      # Keepalive: GitHub wuu joojiyaa jadwalka haddii 60 maalmood repo-ga aan wax lagu darin.
+      # Haddii commit-kii ugu dambeeyay ee "main" ka weyn yahay 40 maalmood → commit madhan (Cloudflare ma dhiso).
+      - name: Keepalive
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git fetch -q --depth=1 origin main
+          last=$(git log -1 --format=%ct origin/main)
+          if [ $(( $(date +%s) - last )) -gt $(( 40 * 86400 )) ]; then
+            git config user.name "under1b-bot"
+            git config user.email "under1b-bot@users.noreply.github.com"
+            git commit -q --allow-empty -m "[CF-Pages-Skip] keepalive"
+            git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:main
+          fi
