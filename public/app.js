@@ -29,8 +29,8 @@
       noneNew: "Weli coin cusub lama helin. 6-dii saacba mar ayaa la hubiyaa.",
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
-      ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", follow: "Kala soco X-ka", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
+      ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor", max: "Bilowgii" },
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -46,8 +46,8 @@
       noneNew: "No new coins found yet. Checked every 6 hours.",
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
-      ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago" },
-      now: "Now", noChart: "Chart unavailable right now.", follow: "Follow on X", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
+      ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago", max: "Start" },
+      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -352,7 +352,31 @@
   }
   const papId = (c) => `${c.symbol}-${c.name}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+  // ALL: taariikhda oo dhan (Binance, toddobaad kasta, bilaash, key looma baahna)
+  async function binanceAll(coin) {
+    const sym = String(coin.symbol || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!sym) throw new Error("no symbol");
+    const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}USDT&interval=1w&startTime=0&limit=1000`);
+    if (!r.ok) throw new Error("BN " + r.status);
+    const k = await r.json();
+    if (!Array.isArray(k) || k.length < 4) throw new Error("BN short");
+    const last = +k[k.length - 1][4];
+    // Hubin: ticker-ka isku mid ah laakiin coin kale ah → diid
+    if (coin.price && (last / coin.price > 1.3 || last / coin.price < 0.7)) throw new Error("BN mismatch");
+    const prices = k.map((x) => [x[0], +x[4]]);
+    return { prices, marketCaps: [], full: true };
+  }
+
   async function fetchChart(coin, days) {
+    if (days === "max") {
+      const key = "chart:" + coin.id + ":max";
+      const hit = memo.get(key);
+      if (hit) return hit;
+      try { const d = await binanceAll(coin); memo.set(key, d); return d; } catch {}
+      // Binance ma hayo → 1 sano (inta API-yada bilaashka ah ogol yihiin)
+      const d = await fetchChart(coin, "365");
+      return { ...d, onlyYear: true };
+    }
     try {
       return await fetchChartMain(coin, days);
     } catch (e) {
@@ -551,8 +575,10 @@
       <line id="cross" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--muted)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/>
       <text x="${W - 6}" y="${PAD + 12}" text-anchor="end" font-size="12" fill="var(--muted)">${esc(fmt(hi))}</text>
       <text x="${W - 6}" y="${H - PAD - 4}" text-anchor="end" font-size="12" fill="var(--muted)">${esc(fmt(lo))}</text>`;
-    $("#axL").textContent = t("ago")[m.days];
+    const firstDate = new Date(pts[0][0]);
+    $("#axL").textContent = m.days === "max" ? firstDate.toLocaleDateString(undefined, { month: "short", year: "numeric" }) : t("ago")[m.days];
     $("#axR").textContent = t("now");
+    if (m.series.onlyYear) { $("#axL").textContent = t("onlyYear"); }
 
     const first = vals[0], last = vals[vals.length - 1];
     const change = ((last - first) / first) * 100;
@@ -562,6 +588,7 @@
       [`${t("lo")} (${$(`#ranges button[data-days="${m.days}"]`).textContent})`, fmt(lo)],
       [`${$(`#ranges button[data-days="${m.days}"]`).textContent} %`, `<span class="${change >= 0 ? "up" : "down"}">${fmtPct(change)}</span>`],
       ["24h %", `<span class="${(c.change24h || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change24h)}</span>`],
+      ...(m.days === "max" && !m.series.onlyYear ? [[t("since"), `${firstDate.toLocaleDateString(undefined, { month: "short", year: "numeric" })} · ${((Date.now() - firstDate) / 31557600000).toFixed(1)} ${t("yrs")}`]] : []),
     ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
 
     // Hover: muuji qiimaha meesha mouse-ku joogo
