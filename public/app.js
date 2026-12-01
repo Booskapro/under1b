@@ -249,7 +249,9 @@
       id: x.id, symbol: String(x.symbol || "").toUpperCase(), name: x.name, rank: x.rank || null,
       image: `https://static.coinpaprika.com/coin/${x.id}/logo.png`,
       price: q.price, change24h: q.percent_change_24h, change7d: q.percent_change_7d,
-      marketCap: q.market_cap, volume: q.volume_24h, circulating: x.circulating_supply || null,
+      marketCap: q.market_cap, volume: q.volume_24h,
+      // Circulating = Market Cap ÷ Qiimo (CoinPaprika bilaashka ah ma bixiyo)
+      circulating: x.circulating_supply || (q.market_cap > 0 && q.price > 0 ? q.market_cap / q.price : null),
       total: x.total_supply || null, max: x.max_supply || null, spark: [], src: "pap",
     };
   };
