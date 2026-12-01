@@ -30,7 +30,7 @@
       noKv: "Qaybta Cusub weli lama shidin (KV binding UNDER1B_KV ayaa maqan). Eeg README-ga.",
       updated: "La cusboonaysiiyay", circ: "Wareegaya (Circulating)", hi: "Ugu sarreeyay", lo: "Ugu hooseeyay",
       ago: { "1": "24 saac kahor", "7": "7 maalmood kahor", "30": "1 bil kahor", "90": "3 bilood kahor", "365": "1 sano kahor", max: "Bilowgii" },
-      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", more: "Muuji wax badan", over1b: "Max Supply-giisu waa 1B ama ka badan, sidaas darteed lama soo bandhigo.", searching: "CoinGecko ayaa laga raadinayaa…", noneSearch: "Coin lama helin.", allShort: "Dhammaan", gainers: "Kor u kacay", losers: "Hoos u dhacay", topG: "Kuwa ugu kacay 24h", topL: "Kuwa ugu dhacay 24h", summary: "Kooban suuqa (< 1B)", sCount: "Tirada coin-nada", sMc: "Market Cap guud", sVol: "Mugga 24h guud", sAvg: "Celceliska 24h", sUpDown: "Kor / Hoos", sTopVol: "Mugga ugu badan", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
+      now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", since: "Laga bilaabo", yrs: "sano", onlyYear: "Taariikh buuxda lama helin, 1 sano ayaa la muujiyay", follow: "Kala soco X-ka", exTitle: "Exchanges-ka uu ku jiro", exNone: "Exchange lama helin.", exMore: "kale", wTitle: "Wallets & shabakadaha", native: "Coin asal ah (blockchain u gaar ah)", wNote: "Had iyo jeer hubi contract-ka ka hor intaadan dirin.", more: "Muuji wax badan", over1b: "Max Supply-giisu waa 1B ama ka badan, sidaas darteed lama soo bandhigo.", searching: "CoinGecko ayaa laga raadinayaa…", noneSearch: "Coin lama helin.", allShort: "Dhammaan", gainers: "Kor u kacay", losers: "Hoos u dhacay", topG: "Kuwa ugu kacay 24h", topL: "Kuwa ugu dhacay 24h", summary: "Kooban suuqa (< 1B)", sCount: "Tirada coin-nada", sMc: "Market Cap guud", sVol: "Mugga 24h guud", sAvg: "Celceliska 24h", sUpDown: "Kor / Hoos", sTopVol: "Mugga ugu badan", volMc: "Volume / Market Cap", totalS: "Total Supply", circShort: "Wareegaya / Max", info: "Xogta coin-ka", followers: "followers", noX: "X-ka coin-kan lama helin.", xLoading: "X-ka waa la raadinayaa…", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
       tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
@@ -47,7 +47,7 @@
       noKv: "New listings is not enabled yet (KV binding UNDER1B_KV missing). See README.",
       updated: "Updated", circ: "Circulating Supply", hi: "High", lo: "Low",
       ago: { "1": "24h ago", "7": "7 days ago", "30": "1 month ago", "90": "3 months ago", "365": "1 year ago", max: "Start" },
-      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", more: "Show more", over1b: "Max Supply is 1B or more, so it is not listed.", searching: "Searching CoinGecko…", noneSearch: "No coin found.", allShort: "All", gainers: "Gainers", losers: "Losers", topG: "Top Gainers 24h", topL: "Top Losers 24h", summary: "Market summary (< 1B)", sCount: "Coins", sMc: "Total market cap", sVol: "Total volume 24h", sAvg: "Average 24h", sUpDown: "Up / Down", sTopVol: "Top volume", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
+      now: "Now", noChart: "Chart unavailable right now.", since: "Since", yrs: "years", onlyYear: "Full history unavailable, showing 1 year", follow: "Follow on X", exTitle: "Listed on exchanges", exNone: "No exchanges found.", exMore: "more", wTitle: "Wallets & networks", native: "Native coin (own blockchain)", wNote: "Always verify the contract before sending.", more: "Show more", over1b: "Max Supply is 1B or more, so it is not listed.", searching: "Searching CoinGecko…", noneSearch: "No coin found.", allShort: "All", gainers: "Gainers", losers: "Losers", topG: "Top Gainers 24h", topL: "Top Losers 24h", summary: "Market summary (< 1B)", sCount: "Coins", sMc: "Total market cap", sVol: "Total volume 24h", sAvg: "Average 24h", sUpDown: "Up / Down", sTopVol: "Top volume", volMc: "Vol / Mkt Cap (24h)", totalS: "Total Supply", circShort: "Circulating / Max", info: "Coin stats", followers: "followers", noX: "No X account found for this coin.", xLoading: "Looking up X…", theme: "Toggle theme", close: "Close",
     },
   };
 
@@ -649,6 +649,7 @@
     $("#mX").hidden = true;
     renderInfo(c);
     loadX(S.modal);
+    loadMarkets(S.modal);
     loadChart();
   }
 
@@ -703,6 +704,82 @@
       $("#mWebName").textContent = x.web.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
       w.hidden = false;
     }
+  }
+
+  // ---------- Exchanges iyo Wallets ee coin-ka ----------
+  const WALLETS = {
+    ethereum: ["MetaMask", "Trust Wallet", "Rabby"], "binance-smart-chain": ["MetaMask", "Trust Wallet", "Binance Wallet"],
+    solana: ["Phantom", "Solflare", "Backpack"], base: ["Coinbase Wallet", "MetaMask", "Rabby"], "arbitrum-one": ["MetaMask", "Rabby"],
+    "polygon-pos": ["MetaMask", "Trust Wallet"], avalanche: ["Core", "MetaMask"], "optimistic-ethereum": ["MetaMask", "Rabby"],
+    "the-open-network": ["Tonkeeper", "Telegram Wallet"], tron: ["TronLink", "Trust Wallet"], sui: ["Sui Wallet", "Suiet"],
+  };
+  const NATIVE_WALLETS = {
+    bitcoin: ["Ledger", "Trezor", "Trust Wallet", "Electrum"], litecoin: ["Ledger", "Trust Wallet", "Litecoin Core"],
+    "bitcoin-cash": ["Ledger", "Electron Cash", "Trust Wallet"], zcash: ["Zashi", "Ledger"], monero: ["Cake Wallet", "Feather", "Ledger"],
+    "avalanche-2": ["Core", "Ledger"], binancecoin: ["Trust Wallet", "Binance Wallet", "Ledger"], "ethereum-classic": ["Ledger", "Trust Wallet"],
+  };
+  const EXPLORER = { ethereum: "https://etherscan.io/token/", "binance-smart-chain": "https://bscscan.com/token/", solana: "https://solscan.io/token/",
+    base: "https://basescan.org/token/", "arbitrum-one": "https://arbiscan.io/token/", "polygon-pos": "https://polygonscan.com/token/",
+    avalanche: "https://snowtrace.io/token/", "optimistic-ethereum": "https://optimistic.etherscan.io/token/", tron: "https://tronscan.org/#/token20/" };
+  const mkCache = {};
+  async function fetchMarkets(coin) {
+    if (coin.src === "cg") {
+      try {
+        const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}?localization=false&tickers=true&market_data=false&community_data=false&developer_data=false&sparkline=false`);
+        if (r.ok) {
+          const j = await r.json();
+          return { tickers: (j.tickers || []).map((t) => ({ ex: t.market && t.market.name, pair: `${t.base}/${t.target}`, vol: t.converted_volume && t.converted_volume.usd, url: t.trade_url, trust: t.trust_score })),
+            platforms: j.platforms || {}, capped: (j.tickers || []).length >= 100 };
+        }
+      } catch {}
+    }
+    // CoinPaprika (kayd)
+    const pid = coin.src === "pap" ? coin.id : papId(coin);
+    const r = await fetch(`${PAPB}/coins/${encodeURIComponent(pid)}/markets?quotes=USD`);
+    if (!r.ok) throw new Error("markets");
+    const list = await r.json();
+    return { tickers: list.map((t) => ({ ex: t.exchange_name, pair: t.pair, vol: t.quotes && t.quotes.USD && t.quotes.USD.volume_24h, url: t.market_url })), platforms: {}, capped: false };
+  }
+  async function loadMarkets(m) {
+    const c = m.coin;
+    $("#exCount").textContent = ""; $("#exList").innerHTML = `<span class="muted small">${esc(t("loading"))}</span>`;
+    $("#wList").innerHTML = `<span class="muted small">${esc(t("loading"))}</span>`;
+    let d = mkCache[c.id];
+    if (!d) { try { d = mkCache[c.id] = await fetchMarkets(c); } catch { d = null; } }
+    if (S.modal !== m) return;
+    // Exchanges: mid kasta hal mar, mugga ugu badan
+    if (!d || !d.tickers.length) { $("#exList").innerHTML = `<span class="muted small">${esc(t("exNone"))}</span>`; }
+    else {
+      const best = new Map();
+      for (const tk of d.tickers) {
+        if (!tk.ex) continue;
+        const cur = best.get(tk.ex);
+        if (!cur || (tk.vol || 0) > (cur.vol || 0)) best.set(tk.ex, tk);
+      }
+      const ex = [...best.values()].sort((a, b) => (b.vol || 0) - (a.vol || 0));
+      $("#exCount").textContent = `${ex.length}${d.capped ? "+" : ""}`;
+      $("#exList").innerHTML = ex.slice(0, 8).map((tk) => {
+        const inner = `<span class="ex-name">${esc(tk.ex)}</span><span class="muted">${esc(tk.pair)}</span><b>${fmtBig(tk.vol)}</b>`;
+        return /^https?:\/\//.test(tk.url || "") ? `<a class="ex-row" href="${esc(tk.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="ex-row">${inner}</div>`;
+      }).join("") + (ex.length > 8 ? `<span class="muted small">+${ex.length - 8} ${esc(t("exMore"))}</span>` : "");
+    }
+    // Wallets: shabakadaha (contract) + wallet-yada taageera
+    const plats = Object.entries((d && d.platforms) || {}).filter(([k, v]) => k && v);
+    let html = "";
+    if (plats.length) {
+      html = plats.slice(0, 6).map(([k, addr]) => {
+        const ws = WALLETS[k] || ["Trust Wallet"];
+        const short = addr.length > 14 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
+        const link = EXPLORER[k] ? `<a href="${esc(EXPLORER[k] + addr)}" target="_blank" rel="noopener" class="muted">${esc(short)}</a>` : `<span class="muted">${esc(short)}</span>`;
+        return `<div class="w-row"><div class="w-top"><b>${esc(k.replace(/-/g, " "))}</b>${link}
+          <button type="button" class="copy-btn" data-copy="${esc(addr)}" aria-label="Copy">⧉</button></div>
+          <div class="w-chips">${ws.map((w) => `<span class="w-chip">${esc(w)}</span>`).join("")}</div></div>`;
+      }).join("");
+    } else {
+      const ws = NATIVE_WALLETS[c.id] || ["Ledger", "Trust Wallet"];
+      html = `<div class="w-row"><div class="w-top"><b>${esc(t("native"))}</b></div><div class="w-chips">${ws.map((w) => `<span class="w-chip">${esc(w)}</span>`).join("")}</div></div>`;
+    }
+    $("#wList").innerHTML = html + `<span class="muted small">${esc(t("wNote"))}</span>`;
   }
 
   function closeModal() {
@@ -827,6 +904,8 @@
   }
 
   document.addEventListener("click", (e) => {
+    const cp = e.target.closest(".copy-btn");
+    if (cp) { try { navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "✓"; setTimeout(() => (cp.textContent = "⧉"), 1200); } catch {} return; }
     const mv = e.target.closest("#moverTabs button");
     if (mv) { S.mover = mv.dataset.mv; return renderMovers(); }
     const card = e.target.closest(".g-card, .tk, .link-btn");

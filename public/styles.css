@@ -247,3 +247,16 @@ table.coins { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .more-btn { display: block; width: calc(100% - 32px); margin: 12px 16px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); font-weight: 700; cursor: pointer; }
 .more-btn:hover { border-color: var(--accent); }
+
+/* Exchanges & Wallets */
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.count-pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--orange); color: #fff; }
+.count-pill:empty { display: none; }
+.ex-list, .w-list { display: flex; flex-direction: column; gap: 6px; }
+.ex-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--panel); font-size: 13px; }
+a.ex-row:hover { outline: 1px solid var(--accent); }
+.ex-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-row { padding: 8px 10px; border-radius: 8px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.w-top { display: flex; align-items: center; gap: 8px; } .w-top b { text-transform: capitalize; } .w-top a { margin-left: auto; font-family: ui-monospace, monospace; font-size: 12px; }
+.copy-btn { border: 1px solid var(--border); background: var(--panel2); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; }
+.w-chips { display: flex; flex-wrap: wrap; gap: 5px; } .w-chip { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--chip-bg); color: var(--accent-text); border: 1px solid var(--chip-border); }
