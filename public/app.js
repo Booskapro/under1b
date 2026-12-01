@@ -6,7 +6,7 @@
   const REFRESH_MS = 60_000; // 60 ilbiriqsi
 
   const CATS = [
-    ["layer-1", "Layer 1 (L1)"], ["layer-2", "Layer 2 (L2)"], ["privacy-coins", "Privacy"],
+    ["all", "Dhammaan / All"], ["layer-1", "Layer 1 (L1)"], ["layer-2", "Layer 2 (L2)"], ["privacy-coins", "Privacy"],
     ["decentralized-finance-defi", "DeFi"], ["artificial-intelligence", "AI"], ["gaming", "Gaming"],
     ["meme-token", "Meme"], ["real-world-assets-rwa", "RWA"], ["depin", "DePIN"], ["oracle", "Oracle"],
     ["exchange-based-tokens", "Exchange Tokens"], ["storage", "Storage"], ["non-fungible-tokens-nft", "NFT"],
@@ -16,13 +16,13 @@
 
   const I18N = {
     so: {
-      tagline: "Coin-nada Max Supply-gooda ka hooseeyo 1 Bilyan", cats: "Qaybaha", newCat: "Cusub",
+      tagline: "Coin-nada Max Supply-gooda ka hooseeyo 1 Bilyan", cats: "Qaybaha", newCat: "Cusub", allCat: "Dhammaan coin-nada",
       search: "Raadi coin…", price: "Qiimo", vol: "Mugga 24h", supply: "Supply (Wareeg / Max)", d7: "7 maalmood",
       infTitle: "Xad ma leh", infNote: "Coin-nadan Max Supply ma lahan — waa la kala saaray",
       noLimit: "xad ma leh", newTitle: "Coin cusub oo suuqa yimaada",
       newNote: "Si toos ah ayaa loo hubiyaa: haddii Max Supply-giisu ka hooseeyo 1B, wuxuu galayaa qaybta \"Cusub\" iyo qaybtiisa, isagoo calaamad NEW leh.",
-      rejected: "lama soo bandhigo", foot: "Si toos ah ayay u cusboonaataa 60-kii ilbiriqsi · Kani ma aha talo maaliyadeed",
-      coins: (n) => `${n} coin`, sub: "Coin-nada qaybtan ee Max Supply < 1B",
+      foot: "Si toos ah ayay u cusboonaataa 60-kii ilbiriqsi · Kani ma aha talo maaliyadeed",
+      coins: (n) => `${n} coin`, sub: "Coin-nada Max Supply-gooda ka hooseeyo 1B",
       subNew: "Coin-nada CoinGecko lagu daray 30-kii maalmood ee u dambeeyay",
       loading: "Waa la soo rarayaa…", error: "Xogta lama heli karo hadda. Isku day mar kale.",
       none: "Qaybtan wax coin ah oo Max Supply < 1B ah kuma jiraan.",
@@ -33,13 +33,13 @@
       now: "Hadda", noChart: "Chart-ka lama heli karo hadda.", theme: "Beddel muuqaalka", close: "Xir",
     },
     en: {
-      tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings",
+      tagline: "Coins with a Max Supply under 1 Billion", cats: "Categories", newCat: "New listings", allCat: "All coins",
       search: "Search coin…", price: "Price", vol: "Volume 24h", supply: "Supply (Circ / Max)", d7: "7 days",
       infTitle: "No limit", infNote: "These coins have no Max Supply — listed separately",
       noLimit: "no limit", newTitle: "Newly listed coins",
       newNote: "Checked automatically: if its Max Supply is under 1B, it joins the \"New\" section and its own category with a NEW badge.",
-      rejected: "never shown", foot: "Auto-refreshes every 60 seconds · Not financial advice",
-      coins: (n) => `${n} ${n === 1 ? "coin" : "coins"}`, sub: "Coins in this category with Max Supply < 1B",
+      foot: "Auto-refreshes every 60 seconds · Not financial advice",
+      coins: (n) => `${n} ${n === 1 ? "coin" : "coins"}`, sub: "Coins with a Max Supply under 1B",
       subNew: "Coins added to CoinGecko in the last 30 days",
       loading: "Loading…", error: "Data unavailable right now. Please try again.",
       none: "No coins with Max Supply < 1B in this category.",
@@ -60,7 +60,7 @@
   const S = {
     lang: store.get("u1b-lang", "so"),
     theme: store.get("u1b-theme", "dark"),
-    cat: "layer-1",
+    cat: "all",
     data: null,
     newIds: new Set(),
     sort: { key: "marketCap", dir: -1 },
@@ -109,6 +109,13 @@
     return `<svg width="110" height="30" viewBox="0 0 110 30" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${cls}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   }
 
+  // Sparkline haddii la helo, haddii kale isbeddelka 7d (%)
+  function trend(c) {
+    if (c.spark && c.spark.length > 1) return spark(c.spark);
+    if (c.change7d == null) return '<span class="muted">—</span>';
+    return `<span class="b ${c.change7d >= 0 ? "up" : "down"}">${fmtPct(c.change7d)}</span>`;
+  }
+
   // ---------- Luqadda & muuqaalka ----------
   function applyLang() {
     document.documentElement.lang = S.lang;
@@ -124,7 +131,7 @@
   // ---------- Sidebar ----------
   function renderCats() {
     $("#catList").innerHTML = CATS.map(([id, name]) =>
-      `<a class="cat${S.cat === id ? " on" : ""}" href="#/${id}">${esc(name)}</a>`).join("");
+      `<a class="cat${S.cat === id ? " on" : ""}" href="#/${id}">${esc(id === "all" ? t("allCat") : name)}</a>`).join("");
     $(".new-link").classList.toggle("on", S.cat === "new");
   }
 
@@ -168,7 +175,7 @@
         <td class="muted">${fmtBig(c.volume)}</td>
         <td class="supply"><div class="row"><span>${fmtNum(c.circulating)} / ${fmtNum(c.max)}</span><span class="muted">${p != null ? p.toFixed(1) + "%" : "—"}</span></div>
           <div class="bar"><i style="width:${Math.min(100, p || 0).toFixed(1)}%"></i></div></td>
-        <td>${spark(c.spark)}</td></tr>`;
+        <td>${trend(c)}</td></tr>`;
     }).join("");
 
     const empty = $("#empty");
@@ -183,16 +190,19 @@
         <td>${fmtBig(c.marketCap)}</td>
         <td class="muted">${fmtBig(c.volume)}</td>
         <td class="l">${fmtNum(c.circulating)} / <span class="inf">∞ ${esc(t("noLimit"))}</span></td>
-        <td>${spark(c.spark)}</td></tr>`).join("");
+        <td>${trend(c)}</td></tr>`).join("");
 
     const n = (d.limited || []).length;
     $("#subtitle").textContent = (S.cat === "new" ? t("subNew") : t("sub")) + " · " + t("coins")(n);
     $("#updated").textContent = d.updatedAt ? `${t("updated")}: ${new Date(d.updatedAt).toLocaleTimeString()}` : "";
+    const srcEl = $("#srcLink");
+    if (d.source === "CoinPaprika") { srcEl.textContent = "Data by CoinPaprika"; srcEl.href = "https://coinpaprika.com"; }
+    else if (d.source) { srcEl.textContent = "Data by CoinGecko"; srcEl.href = "https://www.coingecko.com"; }
     document.querySelectorAll(".coins th[data-sort]").forEach((th) => th.classList.toggle("sorted", th.dataset.sort === S.sort.key));
   }
 
   function render() {
-    const name = S.cat === "new" ? t("newCat") : (CATS.find((c) => c[0] === S.cat) || [])[1];
+    const name = S.cat === "new" ? t("newCat") : S.cat === "all" ? t("allCat") : (CATS.find((c) => c[0] === S.cat) || [])[1];
     $("#title").textContent = name;
     document.title = `${name} · Under1B`;
     renderCats();
@@ -273,7 +283,7 @@
     $("#chartMsg").hidden = false;
     $("#chartMsg").textContent = t("loading");
     try {
-      const d = await getJSON(`/api/chart?id=${encodeURIComponent(m.coin.id)}&days=${m.days}`);
+      const d = await getJSON(`/api/chart?id=${encodeURIComponent(m.coin.id)}&days=${m.days}&src=${m.coin.src || "pap"}`);
       if (S.modal !== m) return;
       m.series = d;
       drawChart();
@@ -341,7 +351,7 @@
   // ---------- Dhacdooyinka (events) ----------
   function route() {
     const h = location.hash.replace(/^#\//, "");
-    const next = h === "new" || CATS.some((c) => c[0] === h) ? h : "layer-1";
+    const next = h === "new" || CATS.some((c) => c[0] === h) ? h : "all";
     if (next !== S.cat || !S.data) { S.cat = next; S.q = ""; $("#search").value = ""; closeModal(); load(true); }
   }
 

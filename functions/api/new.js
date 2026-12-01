@@ -6,7 +6,7 @@
 //   3) ID-yada cusub waa la kaydiyaa, kadibna xogtooda suuqa waa la keenaa
 //   4) xeerka 1B ayaa lagu shaandheeyaa (classify)
 // Waxay u baahan tahay KV binding magaciisu yahay UNDER1B_KV.
-import { cgFetch, cached, classify, json } from "../../lib/cg.js";
+import { cgFetch, cached, classify, slim, json } from "../../lib/cg.js";
 
 const CHECK_EVERY = 6 * 3600 * 1000; // 6 saac
 const KEEP_FOR = 30 * 24 * 3600 * 1000; // 30 maalmood
@@ -44,7 +44,7 @@ export async function onRequestGet({ env }) {
         `/coins/markets?vs_currency=usd&ids=${ids.join(",")}&per_page=250&sparkline=true&price_change_percentage=24h`,
         env
       );
-      return classify(markets);
+      return classify(markets.map(slim));
     });
     const seen = Object.fromEntries(tracked.map((t) => [t.id, t.firstSeen]));
     for (const c of [...data.limited, ...data.unlimited]) c.firstSeen = seen[c.id];
