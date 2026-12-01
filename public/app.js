@@ -340,10 +340,18 @@
   async function fetchChart(coin, days) {
     try {
       if (coin.src === "cg") {
-        const r = await fetch(`${CGB}/coins/${encodeURIComponent(coin.id)}/market_chart?vs_currency=usd&days=${days}`);
+        const key = "chart:" + coin.id + ":" + days;
+        const hit = memo.get(key);
+        if (hit) return hit;
+        const url = `${CGB}/coins/${encodeURIComponent(coin.id)}/market_chart?vs_currency=usd&days=${days}`;
+        let r = await fetch(url);
+        // CoinGecko xad (429): sug yar oo mar kale isku day
+        for (let i = 0; i < 2 && r.status === 429; i++) { await new Promise((ok) => setTimeout(ok, 2500 * (i + 1))); r = await fetch(url); }
         if (!r.ok) throw new Error("CG " + r.status);
         const j = await r.json();
-        return { prices: j.prices || [], marketCaps: j.market_caps || [] };
+        const out = { prices: j.prices || [], marketCaps: j.market_caps || [] };
+        if (out.prices.length > 1) memo.set(key, out);
+        return out;
       }
       const back = days === "365" ? 364 : Number(days);
       const start = new Date(Date.now() - back * 86400000);
@@ -395,6 +403,18 @@
     S.modal = null;
   }
 
+  // Sanduuqyada xogta ee aan chart-ka ku xirnayn (marka chart-ku soo raro ama fashilmo)
+  function resetStats(m) {
+    const c = m.coin;
+    $("#mStats").innerHTML = [
+      ["Market Cap", fmtBig(c.marketCap)],
+      [t("vol"), fmtBig(c.volume)],
+      [t("circ"), `${fmtNum(c.circulating)} ${esc(c.symbol)}`],
+      ["Max Supply", c.max ? `${fmtNum(c.max)} (${(pctOf(c) || 0).toFixed(1)}%)` : `∞ ${esc(t("noLimit"))}`],
+      ["7D %", `<span class="${(c.change7d || 0) >= 0 ? "up" : "down"}">${fmtPct(c.change7d)}</span>`],
+    ].map(([k, v]) => `<div><small>${esc(k)}</small><b>${v}</b></div>`).join("");
+  }
+
   async function loadChart() {
     const m = S.modal;
     if (!m) return;
@@ -403,6 +423,9 @@
     $("#chart").innerHTML = "";
     $("#chartMsg").hidden = false;
     $("#chartMsg").textContent = t("loading");
+    $("#axL").textContent = t("ago")[m.days];
+    $("#axR").textContent = t("now");
+    resetStats(m);
     try {
       const d = await fetchChart(m.coin, m.days);
       if (S.modal !== m) return;
